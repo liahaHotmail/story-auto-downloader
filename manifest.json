@@ -1,0 +1,25 @@
+  {
+  "manifest_version": 3,
+  "name": "Libby Story Auto Downloader",
+  "version": "1.0",
+  "description": "Auto download Libby audiobook chapters",
+  "permissions": [
+     "webRequest",
+    "downloads"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "*://audioclips.cdn.overdrive.com/*",
+    "*://*.libbyapp.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.libbyapp.com/*"],
+      "js": ["content.js"],
+      "all_frames": true
+    }
+  ]
+}
