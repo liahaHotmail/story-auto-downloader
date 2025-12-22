@@ -1,6 +1,6 @@
 
 
-console.log("📘 content.js loaded");
+console.log("📘 content.js loaded 2");
 let currentChapterIndex = 0;
 let currentChapterTitle = "";
 const seenUrls = new Set();
@@ -13,7 +13,7 @@ setTimeout(() => {
   if (!opened) return;
 
   waitForChapters((chapters) => {
-    playNextChapter(chapters);
+    playAllChapters(chapters);
   });
 }, 3000);
 
@@ -78,37 +78,112 @@ function waitForChapters(callback, timeout = 10000) {
   }, 300);
 }
 
+function waitForRowButton(titleText, timeout = 3000, interval = 300) {
+  return new Promise((resolve) => {
+    const start = Date.now();
 
-function playNextChapter(chapters) {
+    const timer = setInterval(() => {
+      const titles = document.querySelectorAll(".chapter-dialog-row-title");
+
+      for (const titleDiv of titles) {
+        if (titleDiv.innerText.trim() === titleText.trim()) {
+          const rowButton = titleDiv.closest(
+            "button.chapter-dialog-row-button"
+          );
+          if (rowButton) {
+            clearInterval(timer);
+            resolve(rowButton);
+            return;
+          }
+        }
+      }
+
+      if (Date.now() - start > timeout) {
+        clearInterval(timer);
+        resolve(null);
+      }
+    }, interval);
+  });
+}
+
+async function playAllChapters() {
+  const chapters = await new Promise((resolve) => {
+    waitForChapters(resolve);
+  });
+
+  for (; currentChapterIndex < chapters.length; currentChapterIndex++) {
+    const titleText = chapters[currentChapterIndex].innerText;
+    currentChapterTitle = titleText;
+
+    console.log(`▶ Preparing chapter ${currentChapterIndex + 1}:`, titleText);
+
+    const opened = openTableOfContents();
+    if (!opened) {
+      console.log("❌ Failed to open TOC, skip");
+      continue;
+    }
+
+    const rowButton = await waitForRowButton(titleText, 3000);
+    if (!rowButton) {
+      console.log("❌ Row button not found, skip");
+      continue;
+    }
+
+    console.log(`▶ Playing chapter ${currentChapterIndex + 1}:`, titleText);
+    rowButton.click();
+
+    // 等音频开始播放，或者可以加 await delay(几秒)
+    await new Promise((r) => setTimeout(r, 500));
+  }
+
+  console.log("✅ All chapters processed");
+}
+
+async function playNextChapter(chapters) {
   if (currentChapterIndex >= chapters.length) {
     console.log("✅ All chapters processed");
     return;
   }
 
-  const titleDiv = chapters[currentChapterIndex];
-  const rowButton = titleDiv.closest(
-    "button.chapter-dialog-row-button"
-  );
+  const titleText = chapters[currentChapterIndex].innerText;
+  currentChapterTitle = titleText;
 
-  if (!rowButton) {
-    console.log("❌ Row button not found for chapter", currentChapterIndex);
+  console.log(
+    `▶ Preparing chapter ${currentChapterIndex + 1}:`,
+    titleText
+  );
+  
+  // ① 每一章都重新打开 TOC
+  const opened = openTableOfContents();
+
+  if (!opened) {
+    console.log("❌ Failed to open TOC");
     currentChapterIndex++;
     playNextChapter(chapters);
     return;
   }
-
+  const rowButton = await waitForRowButton(titleText, 3000);
+  if (!rowButton) {
+    console.log(
+      `❌ Row button not found within timeout for chapter ${currentChapterIndex + 1}`
+    );
+    currentChapterIndex++;
+    playNextChapter(chapters);
+    return;
+  }
+  // ③ 找到就点
   console.log(
     `▶ Playing chapter ${currentChapterIndex + 1}:`,
-    titleDiv.innerText
+    titleText
   );
   rowButton.click();
 
   currentChapterIndex++;
-
-  // ⚠️ 给 Libby 时间加载 + 播放 + 触发 media 请求
-  setTimeout(() => {
+  waitForChapters((chapters) => {
     playNextChapter(chapters);
-  }, 3000); // ⏱️ 可根据实际调整（6–10 秒）
+  });
 }
+
+
 
 
