@@ -7,7 +7,7 @@ chrome.runtime.onMessage.addListener((msg) => {
   const safeTitle = msg.chapterTitle
     .replace(/[\\/:*?"<>|]/g, "_");
 
-  const filename = `Libby/${msg.chapterIndex}-${safeTitle}.mp3`;
+  const filename = `Libby/${msg.chapterIndex}`;
 
   console.log("⬇️ Downloading:", filename);
 
